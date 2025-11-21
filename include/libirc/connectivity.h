@@ -988,7 +988,6 @@ std::vector<Bond> bonds(const Matrix& distance_m,
 template<typename Matrix>
 std::vector<Angle>
 angles(std::size_t i, std::size_t j, const Matrix& distance) {
-
   using boost::math::iround;
 
   std::vector<Angle> angles;

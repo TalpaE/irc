@@ -84,8 +84,17 @@ void print_bonds(const Vector& x_c,
   for (std::size_t i{0}; i < n_bonds; i++) {
     idx_i = bonds[i].i;
     idx_j = bonds[i].j;
+    std::string constrained;
+    if (bonds[i].constraint == connectivity::Constraint::constrained) {
+      constrained = " C ";
+    }
+    else {
+      constrained = " U ";
+    }
 
     // Print indices
+    out.width(3);
+    out << std::left << constrained;
     out.width(1);
     out << std::left << '(';
     out.width(4);
@@ -102,6 +111,7 @@ void print_bonds(const Vector& x_c,
         << connectivity::distance(p1, p2) * tools::conversion::bohr_to_angstrom
         << std::endl;
   }
+  out << std::endl;
 }
 
 /// Print angles
@@ -128,7 +138,17 @@ void print_angles(const Vector& x_c,
     idx_j = angles[i].j;
     idx_k = angles[i].k;
 
+    std::string constrained;
+    if (angles[i].constraint == connectivity::Constraint::constrained) {
+      constrained = " C ";
+    }
+    else {
+      constrained = " U ";
+    }
+
     // Print indices
+    out.width(3);
+    out << std::left << constrained;
     out.width(1);
     out << std::left << '(';
     out.width(4);
@@ -148,6 +168,7 @@ void print_angles(const Vector& x_c,
         << connectivity::angle(p1, p2, p3) * tools::conversion::rad_to_deg
         << std::endl;
   }
+  out << std::endl;
 }
 
 /// Print dihedral angles
@@ -175,7 +196,17 @@ void print_dihedrals(const Vector& x_c,
     idx_k = dihedrals[i].k;
     idx_l = dihedrals[i].l;
 
+    std::string constrained;
+    if (dihedrals[i].constraint == connectivity::Constraint::constrained) {
+      constrained = " C ";
+    }
+    else {
+      constrained = " U ";
+    }
+
     // Print indices
+    out.width(3);
+    out << std::left << constrained;
     out.width(1);
     out << std::left << '(';
     out.width(4);
@@ -200,6 +231,7 @@ void print_dihedrals(const Vector& x_c,
                tools::conversion::rad_to_deg
         << std::endl;
   }
+  out << std::endl;
 }
 
 /// Print linear angles
@@ -226,8 +258,17 @@ void print_linear_angles(
     idx_i = angles[i].i;
     idx_j = angles[i].j;
     idx_k = angles[i].k;
+    std::string constrained;
+    if (angles[i].constraint == connectivity::Constraint::constrained) {
+      constrained = " C ";
+    }
+    else {
+      constrained = " U ";
+    }
 
     // Print indices
+    out.width(3);
+    out << std::left << constrained;
     out.width(1);
     out << std::left << '(';
     out.width(4);
@@ -249,6 +290,7 @@ void print_linear_angles(
         << connectivity::angle(p1, p2, p3) * tools::conversion::rad_to_deg
         << std::endl;
   }
+  out << std::endl;
 }
 
 /// Print out of plane bends
@@ -276,8 +318,17 @@ void print_out_of_plane_bends(
     idx_i = bends[i].i;
     idx_j = bends[i].j;
     idx_k = bends[i].k;
+    std::string constrained;
+    if (bends[i].constraint == connectivity::Constraint::constrained) {
+      constrained = " C ";
+    }
+    else {
+      constrained = " U ";
+    }
 
     // Print indices
+    out.width(3);
+    out << std::left << constrained;
     out.width(1);
     out << std::left << '(';
     out.width(4);
@@ -302,6 +353,7 @@ void print_out_of_plane_bends(
                tools::conversion::rad_to_deg
         << std::endl;
   }
+  out << std::endl;
 }
 
 } // namespace io

@@ -22,7 +22,7 @@ public:
       const std::vector<connectivity::Angle>& myangles = {},
       const std::vector<connectivity::Dihedral>& mydihedrals = {},
       const std::vector<connectivity::OutOfPlaneBend>& myout_of_plane_bends =
-          {});
+          {}, double coupling_cutoff = 0.4);
 
   /// Compute initial projected inverted Hessian estimate
   ///
@@ -119,6 +119,7 @@ private:
 
   /// Projector
   Matrix P;
+
 };
 
 /*!
@@ -211,7 +212,8 @@ IRC<Vector3, Vector, Matrix>::IRC(
     const std::vector<connectivity::Bond>& mybonds,
     const std::vector<connectivity::Angle>& myangles,
     const std::vector<connectivity::Dihedral>& mydihedrals,
-    const std::vector<connectivity::OutOfPlaneBend>& myout_of_plane_bends) {
+    const std::vector<connectivity::OutOfPlaneBend>& myout_of_plane_bends,
+    double coupling_cutoff) {
 
   // Number of cartesian coordinates
   n_c = 3 * molecule.size();
@@ -243,6 +245,8 @@ IRC<Vector3, Vector, Matrix>::IRC(
 
   // Compute dihedrals
   dihedrals = connectivity::dihedrals(distance_m, molecule);
+
+  unsigned int non_redundant_coordinates = bonds.size() + angles.size() + dihedrals.size();
 
   // Add user-defined dihedrals
   if (!mydihedrals.empty()) { // For CodeCov, can be removed after tests
@@ -284,10 +288,69 @@ IRC<Vector3, Vector, Matrix>::IRC(
   C = constraints<Matrix>(
       bonds, angles, dihedrals, linear_angles, out_of_plane_bends);
 
+  if (C) {
+    // Check for strong couplings between the constraint coordinate and other redundant coordinates
+    // If large couplings are found, these redundant coordinates will also be constrained
+    std::vector<unsigned int> to_be_constrained_indices = {};
+    Matrix coupling_matrix = B * linalg::transpose(B);
+    std::vector<unsigned int> constrained_indices = {};
+    for (unsigned int i = 0; i < C->rows(); i++) {
+      if ((*C)(i,i) == 1) {
+        constrained_indices.push_back(i);
+      }
+    }
+    for (unsigned int i = 0; i < constrained_indices.size(); ++i) {
+      for (unsigned int j  = non_redundant_coordinates; j < coupling_matrix.cols(); j++) {
+        if (j == constrained_indices[i]) {
+          continue;
+        }
+        if (std::find(constrained_indices.begin(), constrained_indices.end(), j) != constrained_indices.end()) {
+          continue;
+        }
+        double coupling = coupling_matrix(constrained_indices[i], j) / (std::sqrt(coupling_matrix(constrained_indices[i], constrained_indices[i]) * coupling_matrix(j, j)));
+        if (std::abs(coupling) > coupling_cutoff) {
+          to_be_constrained_indices.push_back(j);
+        }
+      }
+    }
+    if (!to_be_constrained_indices.empty()) {
+      unsigned int n_linear_angles = linear_angles.size();
+      unsigned int n_out_of_plane_bends = out_of_plane_bends.size();
+      unsigned int n_bonds = bonds.size();
+      unsigned int n_angles = angles.size();
+      unsigned int n_dihedrals = dihedrals.size();
+      unsigned int n_coords = n_linear_angles + n_out_of_plane_bends + n_bonds + n_angles + n_dihedrals;
+      std::vector<connectivity::LinearAngle<Vector3>> newAngles;
+      std::vector<connectivity::OutOfPlaneBend> newBends;
+      for (auto index : to_be_constrained_indices) {
+        if (index < non_redundant_coordinates + n_linear_angles) {
+          auto to_be_added_angle = linear_angles[(n_bonds + n_angles + n_dihedrals + n_linear_angles) - index - 1];
+          to_be_added_angle.constraint = connectivity::Constraint::constrained;
+          newAngles.push_back(to_be_added_angle);
+        }
+        if (index < non_redundant_coordinates + n_linear_angles + n_out_of_plane_bends) {
+          auto to_be_added_bend = out_of_plane_bends[n_coords - index - 1];
+          to_be_added_bend.constraint = connectivity::Constraint::constrained;
+          newBends.push_back(to_be_added_bend);
+        }
+        if (!newAngles.empty()) {
+          add_without_duplicates(linear_angles, newAngles);
+          newAngles = {};
+        }
+        if (!newBends.empty()) {
+          add_without_duplicates(out_of_plane_bends, newBends);
+          newBends = {};
+        }
+      }
+      C = constraints<Matrix>(bonds, angles, dihedrals, linear_angles, out_of_plane_bends);
+    }
+  }
+
   // Compute projector P
   if (C) {
     P = wilson::projector(B, *C);
-  } else {
+  }
+  else {
     P = wilson::projector(B);
   }
 }
@@ -381,7 +444,9 @@ Matrix IRC<Vector3, Vector, Matrix>::projected_hessian(const Matrix& H) const {
   if (linalg::size(H) != n_irc * n_irc) {
     throw std::length_error("ERROR: Wrong Hessian size.");
   }
-
+  if (C) {
+     return (P * H * P + 100 * (linalg::identity<Matrix>(n_irc) - P));
+  }
   return P * H * P;
 }
 
@@ -407,7 +472,6 @@ Vector IRC<Vector3, Vector, Matrix>::grad_cartesian_to_projected_irc(
   if (linalg::size(grad_c) != n_c) {
     throw std::length_error("ERROR: Wrong cartesian gradient size.");
   }
-
   return P *
          transformation::gradient_cartesian_to_irc<Vector, Matrix>(grad_c, B);
 }

@@ -60,7 +60,6 @@ std::tuple<Vector3, Vector3, Vector3> angle_gradient(const Vector3& p1,
                                                      const Vector3& p3,
                                                      double tolerance = 1e-6) {
   using tools::math::collinear;
-
   const double angle{connectivity::angle(p1, p2, p3)};
 
   Vector3 u{p1 - p2};
@@ -343,7 +342,6 @@ Matrix wilson_matrix(
       p2(m) = x_cartesian(3 * angle.j + m);
       p3(m) = x_cartesian(3 * angle.k + m);
     }
-
     std::tie(g1, g2, g3) = angle_gradient(p1, p2, p3);
 
     for (std::size_t idx{0}; idx < 3; idx++) {
@@ -493,7 +491,7 @@ Matrix projector(const Matrix& B, const Matrix& C) {
   Matrix P{B * linalg::pseudo_inverse(B)};
 
   // Projector with constraints
-  return P - P * C * linalg::inv<Matrix>(C * P * C) * C * P;
+  return P - P * C * linalg::pseudo_inverse<Matrix>(C * P * C) * C * P;
 }
 
 } // namespace wilson
