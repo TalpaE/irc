@@ -387,7 +387,9 @@ Matrix IRC<Vector3, Vector, Matrix>::projected_initial_hessian_inv(
   for (std::size_t i{0}; i < linear_angles.size(); i++) {
     iH0(i + offset, i + offset) = 1. / k_angle;
   }
-
+  if (C) {
+    return (P * iH0 * P + 100 * (linalg::identity<Matrix>(n_irc) - P));
+  }
   return P * iH0 * P;
 }
 

@@ -114,6 +114,23 @@ void print_bonds(const Vector& x_c,
   out << std::endl;
 }
 
+template<typename Vector3, typename Vector>
+std::vector<double> get_bond_lengths_angstrom(const Vector& x_c, const std::vector<connectivity::Bond>& bonds) {
+
+  const unsigned int nBonds = bonds.size();
+  Vector3 p1{0., 0., 0.}, p2{0., 0., 0.};
+  std::size_t idx_i{0}, idx_j{0};
+  std::vector<double> bondLengths;
+  for (unsigned int i = 0; i < nBonds; i++) {
+    idx_i = bonds[i].i;
+    idx_j = bonds[i].j;
+    p1 = {x_c(3 * idx_i), x_c(3 * idx_i + 1), x_c(3 * idx_i + 2)};
+    p2 = {x_c(3 * idx_j), x_c(3 * idx_j + 1), x_c(3 * idx_j + 2)};
+    bondLengths.push_back(connectivity::distance(p1, p2) * tools::conversion::bohr_to_angstrom);
+  }
+  return bondLengths;
+}
+
 /// Print angles
 template<typename Vector3, typename Vector>
 void print_angles(const Vector& x_c,
@@ -170,6 +187,26 @@ void print_angles(const Vector& x_c,
   }
   out << std::endl;
 }
+
+template<typename Vector3, typename Vector>
+std::vector<double> get_angles_degrees(const Vector& x_c, const std::vector<connectivity::Angle>& angles) {
+
+  const unsigned int nAngles = angles.size();
+  Vector3 p1{0., 0., 0.}, p2{0., 0., 0.}, p3{0., 0., 0.};
+  std::size_t idx_i{0}, idx_j{0}, idx_k{0};
+  std::vector<double> angleValues;
+  for (unsigned int i = 0; i < nAngles; i++) {
+    idx_i = angles[i].i;
+    idx_j = angles[i].j;
+    idx_k = angles[i].k;
+    p1 = {x_c(3 * idx_i), x_c(3 * idx_i + 1), x_c(3 * idx_i + 2)};
+    p2 = {x_c(3 * idx_j), x_c(3 * idx_j + 1), x_c(3 * idx_j + 2)};
+    p3 = {x_c(3 * idx_k), x_c(3 * idx_k + 1), x_c(3 * idx_k + 2)};
+    angleValues.push_back(connectivity::angle(p1,p2,p3) * tools::conversion::rad_to_deg);
+  }
+  return angleValues;
+}
+
 
 /// Print dihedral angles
 template<typename Vector3, typename Vector>
@@ -232,6 +269,27 @@ void print_dihedrals(const Vector& x_c,
         << std::endl;
   }
   out << std::endl;
+}
+
+template<typename Vector3, typename Vector>
+std::vector<double> get_dihedrals_degrees(const Vector& x_c, const std::vector<connectivity::Dihedral>& dihedrals) {
+
+  const unsigned int nDihedrals = dihedrals.size();
+  Vector3 p1{0., 0., 0.}, p2{0., 0., 0.}, p3{0., 0., 0.}, p4{0., 0., 0.};
+  std::size_t idx_i{0}, idx_j{0}, idx_k{0}, idx_l{0};
+  std::vector<double> dihedralValues;
+  for (unsigned int i = 0; i < nDihedrals; i++) {
+    idx_i = dihedrals[i].i;
+    idx_j = dihedrals[i].j;
+    idx_k = dihedrals[i].k;
+    idx_l = dihedrals[i].l;
+    p1 = {x_c(3 * idx_i), x_c(3 * idx_i + 1), x_c(3 * idx_i + 2)};
+    p2 = {x_c(3 * idx_j), x_c(3 * idx_j + 1), x_c(3 * idx_j + 2)};
+    p3 = {x_c(3 * idx_k), x_c(3 * idx_k + 1), x_c(3 * idx_k + 2)};
+    p4 = {x_c(3 * idx_l), x_c(3 * idx_l + 1), x_c(3 * idx_l + 2)};
+    dihedralValues.push_back(connectivity::dihedral(p1,p2,p3,p4) * tools::conversion::rad_to_deg);
+  }
+  return dihedralValues;
 }
 
 /// Print linear angles
